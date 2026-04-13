@@ -1,0 +1,187 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{geometry}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{hyperref}
+\usepackage{caption}
+\geometry{margin=1in}
+\graphicspath{{../figures/}}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  urlcolor=blue,
+  citecolor=blue
+}
+\captionsetup{font=small}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+
+\title{Project Assignment No. 1\\Clustering Benchmark Experiment}
+\author{Mohammed Zaid Shaikh}
+\date{13 April 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+\begin{abstract}
+This report evaluates six clustering families on the updated benchmark suite from the \texttt{clustering-data-v1} repository. The final experiment uses 43 datasets drawn from SIPU, UCI, FCPS, and Graves, excluding only \texttt{birch1}, \texttt{birch2}, \texttt{worms\_2}, and \texttt{worms\_64}. The workflow follows the assignment rules: it uses the original \texttt{labels0} partitions, removes natural noise label $0$ before clustering, applies a data-driven DBSCAN selection rule without label leakage, and reports both external and internal validation measures. The results show that DBSCAN and Genie are the strongest families overall, while the internal validity scores are useful diagnostics but do not fully reproduce the ranking implied by the external measures.
+\end{abstract}
+
+\section{Methodology}
+The experiment evaluates six clustering families on benchmark datasets from the repository \texttt{clustering-data-v1}: K-means, Gaussian mixture model, Genie, agglomerative hierarchical clustering, DBSCAN, and spectral clustering. The updated scope covers 43 datasets in total: 16 SIPU datasets, 8 UCI datasets, 9 FCPS datasets, and 10 Graves datasets. The only excluded datasets are \texttt{birch1}, \texttt{birch2}, \texttt{worms\_2}, and \texttt{worms\_64}.
+
+The repository provides a reference partition named \texttt{labels0}. Points with reference label $0$ are treated as natural noise and are removed before clustering. For each cleaned dataset, the number of clusters is assumed to be known from the reference labels, with $K = \max(y_{\text{true}})$.
+
+The clustering families are configured as follows:
+\begin{itemize}
+  \item K-means with $K$ clusters and a fixed random seed.
+  \item Gaussian mixture model with $K$ components and full covariance matrices.
+  \item Genie with $g \in \{0.1, 0.3, 0.5, 0.7, 0.9\}$.
+  \item Agglomerative clustering with single, average, complete, and Ward linkage.
+  \item Spectral clustering with nearest-neighbour affinity and $K$ clusters.
+  \item DBSCAN handled separately because it estimates its own number of clusters, may label points as noise, and requires a parameter search over $\epsilon$ and MinPts.
+\end{itemize}
+
+DBSCAN is selected using a data-driven rule only. Candidate values for MinPts are 3, 4, 5, 6, 8, and 10. For each MinPts value, candidate $\epsilon$ values are derived from percentiles of the $k$-th nearest-neighbour distance distribution. The final choice is the candidate with the highest silhouette score computed on non-noise points only. If no valid candidate exists, the dataset is still retained in the results table with NaN scores. When comparing a DBSCAN partition with the reference labels, predicted noise points are removed first.
+
+The quality of each partition is evaluated in two ways. External validation uses Adjusted Rand Index (ARI), Normalised Clustering Accuracy (NCA), and Normalized Mutual Information (NMI). Internal validation uses the functions from \texttt{genieclust.cluster\_validity}: silhouette index, Calinski-Harabasz index, and negated Davies-Bouldin index. For the internal scores, higher is always better because the Davies-Bouldin score is negated.
+
+\section{Results}
+\subsection{External quality measures}
+Table~\ref{tab:external-summary} reports family-level external scores aggregated over the 43 datasets. The table uses means, medians, and interquartile ranges. DBSCAN has the strongest median ARI, NMI, and NCA, while Genie is the strongest non-DBSCAN family and slightly edges DBSCAN on mean NMI. Spectral clustering is competitive, especially on several non-convex datasets, while K-means and agglomerative clustering are the weakest families overall.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\caption{Family-level external validation results. Values are mean, median, first quartile, and third quartile.}
+\label{tab:external-summary}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l c rrrr rrrr rrrr}
+\toprule
+Family & Datasets & \multicolumn{4}{c}{ARI} & \multicolumn{4}{c}{NMI} & \multicolumn{4}{c}{NCA} \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-10}\cmidrule(lr){11-14}
+ &  & Mean & Median & Q1 & Q3 & Mean & Median & Q1 & Q3 & Mean & Median & Q1 & Q3 \\
+\midrule
+Agglomerative & 43 & 0.481 & 0.444 & 0.102 & 0.920 & 0.549 & 0.527 & 0.220 & 0.951 & 0.578 & 0.592 & 0.295 & 0.957 \\
+DBSCAN & 43 & 0.675 & 0.926 & 0.318 & 0.996 & 0.721 & 0.823 & 0.539 & 0.996 & 0.757 & 0.895 & 0.619 & 0.999 \\
+GMM & 43 & 0.614 & 0.662 & 0.343 & 0.922 & 0.658 & 0.726 & 0.411 & 0.957 & 0.714 & 0.848 & 0.534 & 0.948 \\
+Genie & 43 & 0.654 & 0.797 & 0.336 & 1.000 & 0.725 & 0.870 & 0.563 & 1.000 & 0.690 & 0.833 & 0.402 & 1.000 \\
+KMeans & 43 & 0.533 & 0.538 & 0.183 & 0.898 & 0.582 & 0.605 & 0.363 & 0.913 & 0.670 & 0.703 & 0.478 & 0.943 \\
+Spectral & 43 & 0.660 & 0.659 & 0.404 & 0.982 & 0.734 & 0.786 & 0.558 & 0.989 & 0.750 & 0.765 & 0.592 & 0.991 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Figure~\ref{fig:boxplots} shows the full distribution of the three external metrics across all algorithm-family instances. The boxplots are consistent with the table: DBSCAN and Genie dominate the upper half of the distributions, spectral clustering is competitive on several datasets, and K-means is visibly weaker on the harder non-convex shapes.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.32\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{boxplot_ari.png}
+  \caption{ARI}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.32\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{boxplot_nmi.png}
+  \caption{NMI}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.32\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{boxplot_nca.png}
+  \caption{NCA}
+\end{subfigure}
+\caption{Boxplots of external quality measures for all evaluated algorithm-family instances.}
+\label{fig:boxplots}
+\end{figure}
+
+Figure~\ref{fig:ari-heatmap} presents the ARI heatmap by dataset and method. It confirms that there is no universal winner on every dataset: Genie wins the largest number of datasets overall, Gaussian mixture wins several dense or convex cases, and DBSCAN is excellent when a density threshold matches the structure well.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{heatmap_ari.png}
+\caption{ARI by dataset and method.}
+\label{fig:ari-heatmap}
+\end{figure}
+
+\subsection{Internal cluster validity measures}
+Table~\ref{tab:internal-summary} reports the internal validity measures. These scores are useful diagnostics, but they are much less aligned with the external metrics than ARI, NMI, and NCA are with each other. DBSCAN has the strongest median silhouette and negated Davies-Bouldin values, while the internal metrics do not consistently reproduce the same ordering as the external scores across all benchmark shapes.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\caption{Family-level internal validity results. Values are mean, median, first quartile, and third quartile. For the negated Davies-Bouldin index, higher is better.}
+\label{tab:internal-summary}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l c rrrr rrrr rrrr}
+\toprule
+Family & Datasets & \multicolumn{4}{c}{Silhouette} & \multicolumn{4}{c}{Calinski-Harabasz} & \multicolumn{4}{c}{Negated Davies-Bouldin} \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-10}\cmidrule(lr){11-14}
+ &  & Mean & Median & Q1 & Q3 & Mean & Median & Q1 & Q3 & Mean & Median & Q1 & Q3 \\
+\midrule
+Agglomerative & 43 & 0.413 & 0.451 & 0.324 & 0.553 & 5565.434 & 408.375 & 110.881 & 1359.838 & -8.914 & -0.713 & -0.982 & -0.550 \\
+DBSCAN & 43 & 0.610 & 0.626 & 0.485 & 0.732 & 5989.157 & 1180.016 & 347.892 & 2254.215 & -0.488 & -0.487 & -0.593 & -0.272 \\
+GMM & 43 & 0.449 & 0.460 & 0.368 & 0.545 & 8039.742 & 433.646 & 251.644 & 2737.473 & -0.945 & -0.737 & -0.934 & -0.635 \\
+Genie & 43 & 0.317 & 0.328 & 0.147 & 0.477 & 4195.044 & 362.941 & 30.858 & 1108.828 & -24.446 & -0.927 & -1.596 & -0.634 \\
+KMeans & 43 & 0.498 & 0.500 & 0.421 & 0.586 & 8489.954 & 630.631 & 392.396 & 2789.068 & -0.793 & -0.707 & -0.956 & -0.544 \\
+Spectral & 43 & 0.371 & 0.402 & 0.220 & 0.524 & 2737.454 & 445.017 & 96.744 & 2032.968 & -21.230 & -0.976 & -1.385 & -0.656 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Figure~\ref{fig:corr} shows the correlations between the evaluation measures. ARI, NMI, and NCA are strongly correlated with one another, while the internal measures only weakly correlate with the external metrics. This confirms that internal scores can help diagnose a clustering result, but they should not be used as the sole decision rule.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{metric_correlation.png}
+\caption{Correlation between external and internal evaluation metrics.}
+\label{fig:corr}
+\end{figure}
+
+\section{Answers to the Four Questions}
+\subsection{1. Which methods yield the best results on average?}
+DBSCAN is the strongest family overall on the updated 43-dataset benchmark. It has the best median ARI, NMI, and NCA, and it also leads the mean ARI and mean NCA. Genie is the closest competitor and has the highest mean NMI. Spectral clustering is the next strongest family, while GMM, K-means, and agglomerative clustering trail behind on the harder datasets.
+
+\subsection{2. Does using different quality measures lead to consistent conclusions?}
+The external measures are broadly consistent. ARI, NMI, and NCA all point to the same top methods and are strongly correlated, with pairwise correlations of 0.96, 0.93, and 0.90. The ranking can shift slightly between metrics, so it is still worth reporting all three, but they tell the same overall story: DBSCAN and Genie outperform the simpler baselines.
+
+\subsection{3. Do internal quality measures allow reliable assessment of the partitioning?}
+Only partially. Internal scores are useful for exploratory assessment and for selecting DBSCAN parameters without labels, but they do not reliably reproduce the external ranking on this benchmark suite. Their correlation with the external measures is weak, especially on irregular or non-convex datasets. Therefore, internal scores are best treated as supporting diagnostics rather than final evidence of quality.
+
+\subsection{4. Which datasets are the individual cluster validity measures best suited for?}
+The internal measures are best suited for compact and well-separated datasets, especially the easier convex or blob-like cases in SIPU and FCPS. They are much less decisive on chain-like, ring-like, spiral, or zigzag structures, where the geometry does not match the assumptions behind silhouette, Calinski-Harabasz, and Davies-Bouldin style scores. In practice, they are most informative on the easier benchmark datasets and least reliable on the irregular shapes.
+
+\section{Conclusions}
+The updated experiment satisfies the revised assignment requirements. It uses the required six clustering families, evaluates 43 benchmark datasets from the updated collection scope, keeps the original \texttt{labels0} partitions as reference labels, handles natural noise and DBSCAN noise explicitly, and reports both external and internal validation measures. The results show that DBSCAN and Genie are the strongest overall families. The external metrics agree strongly with each other, whereas the internal validity measures provide only partial guidance and should not replace reference-based evaluation on this benchmark suite.
+
+\begin{thebibliography}{9}
+\sloppy
+\bibitem{gagolewski-data}
+M. Gagolewski et al., \emph{clustering-data-v1: Benchmark datasets for clustering}, GitHub repository, available at \url{https://github.com/gagolews/clustering-data-v1}.
+
+\bibitem{gagolewski-suite}
+M. Gagolewski, \emph{Benchmark Suite for Clustering Algorithms}. Available at \href{https://clustering-benchmarks.gagolewski.com/weave/suite-v1.html}{project page}.
+
+\bibitem{genieclust}
+M. Gagolewski, \emph{genieclust: Cluster analysis using the Genie algorithm}, Python package documentation, available at \url{https://genieclust.gagolewski.com/pythonapi_cluster_validity.html}.
+
+\bibitem{hubert1985}
+L. Hubert and P. Arabie, ``Comparing partitions,'' \emph{Journal of Classification}, 1985.
+
+\bibitem{strehl2002}
+A. Strehl and J. Ghosh, ``Cluster ensembles -- a knowledge reuse framework for combining multiple partitions,'' \emph{Journal of Machine Learning Research}, 2002.
+\end{thebibliography}
+
+\end{document}

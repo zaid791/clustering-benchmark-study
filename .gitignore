@@ -5,6 +5,33 @@ build/
 dist/
 wheels/
 *.egg-info
+.ipynb_checkpoints/
 
 # Virtual environments
 .venv
+
+# LaTeX build outputs
+report/*.aux
+report/*.fls
+report/*.log
+report/*.out
+report/*.toc
+report/*.fdb_latexmk
+report/*.synctex.gz
+report/*.pdf
+presentation/*.aux
+presentation/*.fls
+presentation/*.log
+presentation/*.nav
+presentation/*.out
+presentation/*.snm
+presentation/*.toc
+presentation/*.vrb
+presentation/*.fdb_latexmk
+presentation/*.synctex.gz
+presentation/*.pdf
+
+# Generated experiment outputs
+results/
+figures/*.png
+figures/*.pdf
