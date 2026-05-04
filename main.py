@@ -1,5 +1,5 @@
 def main():
-    print("Hello from dev-project-1!")
+    print("Clustering Benchmark Study: run the notebook for the full experiment workflow.")
 
 
 if __name__ == "__main__":

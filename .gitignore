@@ -35,3 +35,5 @@ presentation/*.pdf
 results/
 figures/*.png
 figures/*.pdf
+external/
+*.pdf

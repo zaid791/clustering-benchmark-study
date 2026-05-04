@@ -1,7 +1,8 @@
 [project]
 name = "dev-project-1"
 version = "0.1.0"
-description = "Add your description here"
+description = "A clustering benchmark study comparing six algorithms on 43 benchmark datasets"
+license = { file = "LICENSE" }
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
